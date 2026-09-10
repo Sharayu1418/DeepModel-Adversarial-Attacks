@@ -1,123 +1,68 @@
-# Evaluating Adversarial Attacks on ImageNet Classifiers (ResNet-34 & DenseNet-121)
+# Adversarial Attacks on ImageNet Classifiers
 
-This repository contains the code and resources for the project "Evaluating and Enhancing Adversarial Attacks on Deep Neural Network Image Classifiers." The project focuses on implementing various adversarial attack strategies against pre-trained image classification models (**ResNet-34** and **DenseNet-121**) on a subset of the ImageNet-1K dataset.
+Four adversarial attacks — FGSM, PGD, MI-FGSM, and a localized patch attack — run against a pretrained ResNet-34, then replayed against DenseNet-121 to measure transferability.
 
-## Project Overview
+`PyTorch` `torchvision` `NumPy` `Matplotlib` `Jupyter`
 
-The primary goal of this project is to "jailbreak" deep learning models by launching effective adversarial attacks to degrade their performance on image classification tasks. We explore the brittleness of these models by crafting subtle, often imperceptible, perturbations to input images that lead to misclassifications.
+Coursework — deep learning course project by Raunak Choudhary and Sharayu Rasal, October 2025.
 
-We implemented and evaluated the following adversarial attacks:
-* **Fast Gradient Sign Method (FGSM)**: A single-step $L_{\infty}$ attack.
-* **Projected Gradient Descent (PGD)**: A strong iterative $L_{\infty}$ attack.
-* **Momentum Iterative FGSM (MI-FGSM)**: An iterative attack incorporating momentum for enhanced effectiveness and transferability.
-* **Patch Attack**: A localized $L_0$ attack perturbing a small 32x32 region of the image.
+---
 
-The attacks were primarily targeted against a **ResNet-34** model, and their transferability was assessed on a **DenseNet-121** model.
+## What it does
 
-## Key Findings
+The test set is a 500-image, 100-class subset of ImageNet-1K. Baseline accuracy is measured on ResNet-34, then each attack generates a perturbed copy of the whole set under an L∞ budget of ε = 0.02 (ε = 0.8 inside a 32×32 patch for the patch attack). Every adversarial set is re-evaluated on the source model and then fed to DenseNet-121, which never saw the gradients used to build them.
 
-* **Baseline Performance (ResNet-34 on Clean Data)**:
-    * Top-1 Accuracy: 77.40%
-    * Top-5 Accuracy: 93.00%
-* **Attack Efficacy on ResNet-34**:
-    * FGSM ($\epsilon=0.02$): Top-1 3.40%, Top-5 20.80% 
-    * PGD ($\epsilon=0.02$): Top-1 0.00%, Top-5 24.60%
-    * MI-FGSM ($\epsilon=0.02$): Top-1 0.20%, Top-5 28.60%
-    * Patch Attack (32x32, $\epsilon=0.8$): Top-1 12.00%, Top-5 49.40%
-* **Transferability to DenseNet-121 (Baseline: Top-1 74.00%, Top-5 92.60%)**:
-    * FGSM Adversarial: Top-1 45.60%, Top-5 75.20%
-    * PGD Adversarial: Top-1 66.40%, Top-5 91.20%
-    * Patch Adversarial: Top-1 67.00%, Top-5 92.00%
-* Iterative attacks (PGD, MI-FGSM) were most damaging to the source model.
-* Patch attacks demonstrated notable transferability.
-* FGSM attacks also showed good transferability despite being simpler.
+## Results
 
-For detailed results and discussion, please refer to our project report.
+ResNet-34, the source model. Clean baseline: Top-1 77.40%, Top-5 93.00%.
 
-## Code Implementation
+| Attack | Top-1 | Top-5 | Attack success | Generation time |
+|---|---|---|---|---|
+| FGSM (ε=0.02, 1 step) | 3.40% | 20.80% | 414/500 (82.8%) | 3.9 s |
+| PGD (ε=0.02, α=0.005, 10 iters) | 0.00% | 24.60% | 387/500 (77.4%) | 49.9 s |
+| MI-FGSM (ε=0.02, 10 steps, decay 0.9) | 0.20% | 28.60% | 386/500 (77.2%) | 51.8 s |
+| Patch (32×32, ε=0.8, 5 restarts) | 12.00% | 49.40% | 327/500 (65.4%) | 925.4 s |
 
-The core implementation can be found in the `Deep_Learning_Project_3_Final.ipynb` Jupyter Notebook. The notebook covers the following main steps:
+DenseNet-121, which was never attacked directly. Clean baseline: Top-1 74.00%, Top-5 92.60%.
 
-1.  **Setup**: Importing libraries, defining configurations (dataset paths, attack parameters), and setting up the device (CPU/GPU).
-2.  **Data Loading and Preprocessing**:
-    * Loading the ImageNet subset using `torchvision.datasets.ImageFolder`.
-    * Applying standard ImageNet normalization and transforms.
-    * Mapping dataset folder indices (WordNet IDs) to ImageNet class indices for accurate evaluation.
-3.  **Model Loading**:
-    * Loading pre-trained ResNet-34 (target model) and DenseNet-121 (transfer model) from `torchvision.models`.
-4.  **Helper Functions**:
-    * `calculate_accuracy_with_mapping` / `calculate_accuracy_adversarial`: For evaluating Top-1 and Top-5 accuracy.
-    * `visualize_multiple_examples`: For displaying original images, adversarial images, and perturbations.
-    * `get_prediction`: To get the top prediction for a single image.
-    * `calculate_linf_distance`: To measure $L_{\infty}$ distance.
-5.  **Task 1: Baseline Evaluation**: Evaluating ResNet-34 on the clean dataset.
-6.  **Task 2: FGSM Attack**:
-    * Implementation of `fgsm_attack` function.
-    * Generation of "Adversarial Test Set 1".
-    * Evaluation and visualization.
-7.  **Task 3: Improved Attacks (PGD & MI-FGSM)**:
-    * Implementation of `pgd_attack` function.
-    * Implementation of `mi_fgsm_attack` function.
-    * Generation of adversarial sets using PGD and MI-FGSM separately.
-    * Evaluation and visualization.
-8.  **Task 4: Patch Attack**:
-    * Implementation of `advanced_patch_attack` function (32x32 patch, $\epsilon=0.8$, strategic locations, multiple restarts).
-    * Generation of "Adversarial Test Set 3".
-    * Evaluation and visualization.
-9.  **Task 5: Transferring Attacks**:
-    * Evaluating the adversarial datasets (from FGSM, PGD, Patch) on DenseNet-121.
-    * Generating comparison plots for accuracies and transfer rates.
+| Adversarial set | Top-1 | Top-5 |
+|---|---|---|
+| FGSM | 45.60% | 75.20% |
+| PGD | 66.40% | 91.20% |
+| Patch | 67.00% | 92.00% |
 
-## Setup and Usage
+## The interesting part: strength and transferability pull in opposite directions
 
-1.  **Clone the repository:**
-    ```bash
-    git clone [https://github.com/your-username/DeepModel-AdversarialAttacks-ResNet-DenseNet.git](https://github.com/your-username/DeepModel-AdversarialAttacks-ResNet-DenseNet.git)
-    cd DeepModel-AdversarialAttacks-ResNet-DenseNet
-    ```
-2.  **Dataset**:
-    * Download the `TestDataSet` (subset of ImageNet-1K with 100 classes, 500 images, and `labels_list.json`) and place it in the root directory or update `dataset_path` in the notebook. The `labels_list.json` file contains the mapping from WordNet IDs to ImageNet class indices and human-readable names.
-3.  **Environment**:
-    * This project uses Python with standard data science and PyTorch libraries. Ensure you have a compatible environment. Key libraries include:
-        * `torch`
-        * `torchvision`
-        * `numpy`
-        * `matplotlib`
-        * `Pillow (PIL)`
-    * It is recommended to use a virtual environment:
-        ```bash
-        python -m venv venv
-        source venv/bin/activate  # On Linux/macOS
-        # venv\Scripts\activate    # On Windows
-        pip install torch torchvision numpy matplotlib Pillow jupyter
-        ```
-4.  **Run the Notebook**:
-    * Launch Jupyter Notebook or JupyterLab:
-        ```bash
-        jupyter notebook Deep_Learning_Project_3_Final.ipynb
-        ```
-    * Execute the cells in the notebook sequentially. The notebook is structured to perform each task, generate adversarial datasets (saved as `.pt` files for images and labels, or directly as images in specified folders), evaluate models, and visualize results. Note that paths for saving adversarial datasets (e.g., `/kaggle/working/`) might need adjustment based on your local setup.
+PGD is the strongest attack on the model it was built against — it drives ResNet-34's Top-1 to exactly 0.00%, a 100% relative drop. It is also the weakest transfer: DenseNet-121 still gets 66.40% Top-1 on the same images, barely below its 74.00% clean baseline.
 
-## Requirements
+Single-step FGSM is the reverse. It leaves ResNet-34 at 3.40% rather than 0%, but it costs DenseNet-121 28.4 points of Top-1 accuracy — more than twice the damage PGD transfers. Ten iterations of gradient ascent fit the perturbation to one model's decision surface; one step lands on a coarser, more shared direction. Attack strength measured on the source model is not a proxy for how dangerous the perturbation is elsewhere.
 
-* Python 3.x
-* PyTorch
-* TorchVision
-* NumPy
-* Matplotlib
-* Pillow
+The patch attack is the outlier on cost: it took 925 seconds for the weakest source-model result, because it runs 40 iterations across 5 restarts at several candidate patch positions per image, and it transfers no better than PGD.
 
-## Authors
+## Running it
 
-* Raunak Choudhary
-* Sharayu Rasal
+The work is one notebook, run top to bottom on a CUDA GPU (Kaggle, in the original run).
 
-## Acknowledgments
+```bash
+pip install torch torchvision numpy matplotlib Pillow jupyter
+jupyter notebook Deep_Learning_Project_3_Final.ipynb
+```
 
-* This project was undertaken as part of a Deep Learning course.
-* Utilized pre-trained models (ResNet-34, DenseNet-121) from TorchVision.
-* Dataset derived from ImageNet-1K.
-* Guidance provided by the course instructors.
-* Technical collaboration for report preparation: Anthropic Claude 3.7 Sonnet.
+The dataset is not in the repo. The notebook expects an ImageFolder tree of 500 images in 100 WordNet-ID-named folders and hardcodes `/kaggle/input/...` paths for both input and adversarial-set output — change `dataset_path` and the save paths before running elsewhere.
 
---------
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `Deep_Learning_Project_3_Final.ipynb` | All five tasks: baseline, FGSM, PGD/MI-FGSM, patch, transfer |
+| `Deep_Learning_Project_3_Final.html` | Rendered notebook, viewable without Jupyter |
+| `DL_Project_3_Report.pdf`, `Deep_Learning_Project_3_Final.pdf` | Written report |
+| `fgsm_visualization (1).png`, `PGD-VIZ.png`, `mi-fgsm viz.png`, `patch_visualization.png` | Original / adversarial / perturbation triptychs |
+| `transferability_top1.png`, `transferability_top5.png`, `transfer_rates.png` | DenseNet-121 comparison charts |
+
+## Limitations
+
+- WordNet-ID folders are mapped to ImageNet class indices by inspecting the model's own predictions on sample images, so the label mapping is inferred rather than read from a ground-truth file.
+- MI-FGSM was never evaluated on DenseNet-121 — the transfer table covers FGSM, PGD, and patch only, so the claim that momentum aids transferability is untested here.
+- 500 images across 100 classes means 5 images per class; each accuracy figure moves in steps of 0.2 points.
+- No defenses were implemented. Adversarial training and feature denoising are discussed in the notebook, not run.
